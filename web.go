@@ -52,6 +52,9 @@ func (f installedFiles) Open(name string) (fs.File, error) {
 
 func (h *Host) startWeb() error {
 	l, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", h.HTTPPort))
+	if err == nil {
+		l, err = withLoopback(l)
+	}
 	if err != nil {
 		return fmt.Errorf("the viewer site did not start: %w", err)
 	}
@@ -142,6 +145,10 @@ func (h *Host) serve(l net.Listener) {
 	h.server = &http.Server{Handler: h.onlyWithKey(mux), ReadHeaderTimeout: 10 * time.Second}
 	server := h.server
 	h.mu.Unlock()
+	if t, ok := l.(*twoPorts); ok {
+		go server.Serve(t.loop)
+		l = t.Listener
+	}
 	go server.Serve(l)
 }
 

@@ -30,18 +30,30 @@ func socketPair(kind int) (ours net.Conn, theirs *os.File, err error) {
 
 type siteLink struct {
 	listening, siteIn, siteOut, siteFiles *os.File
+	loopback                              *os.File // 127.0.0.1 at the same port, where it's held (twoPorts): 7 there
 	toSite, fromSite                      net.Conn
 	files                                 *net.UnixConn
 }
 
 func takeSitePort(port int) (net.Listener, error) {
-	return net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", port))
+	l, err := net.Listen("tcp", fmt.Sprintf("0.0.0.0:%d", port))
+	if err != nil {
+		return nil, err
+	}
+	return withLoopback(l)
 }
 
 func newSiteLink(l net.Listener) (*siteLink, error) {
 	k := &siteLink{}
 	var err error
+	if t, ok := l.(*twoPorts); ok {
+		if k.loopback, err = t.loop.(*net.TCPListener).File(); err != nil {
+			return nil, err
+		}
+		l = t.Listener
+	}
 	if k.listening, err = l.(*net.TCPListener).File(); err != nil {
+		k.closeTheirs()
 		return nil, err
 	}
 	if k.toSite, k.siteIn, err = socketPair(syscall.SOCK_STREAM); err != nil {
@@ -64,6 +76,9 @@ func newSiteLink(l net.Listener) (*siteLink, error) {
 }
 
 func (k *siteLink) theirs() []*os.File {
+	if k.loopback != nil {
+		return []*os.File{k.listening, k.siteIn, k.siteOut, k.siteFiles, k.loopback}
+	}
 	return []*os.File{k.listening, k.siteIn, k.siteOut, k.siteFiles}
 }
 
@@ -74,7 +89,7 @@ func (k *siteLink) give(b *box) {
 }
 
 func (k *siteLink) attach(cmd *exec.Cmd) {
-	cmd.ExtraFiles = k.theirs() // 3, 4, 5, 6 there (siteMain)
+	cmd.ExtraFiles = k.theirs() // 3, 4, 5, 6 (and 7) there (siteMain)
 }
 
 func (k *siteLink) closeTheirs() {
@@ -124,6 +139,13 @@ func siteEnds() (net.Listener, net.Conn, net.Conn, *net.UnixConn, error) {
 	files, ok := c[2].(*net.UnixConn)
 	if !ok {
 		return nil, nil, nil, nil, fmt.Errorf("fd 6 isn't a socket")
+	}
+	if l7 := os.NewFile(7, "loopback"); l7 != nil { // 127.0.0.1 at the same port, where the app held it
+		loop, err := net.FileListener(l7)
+		l7.Close()
+		if err == nil {
+			l = &twoPorts{l, loop}
+		}
 	}
 	return l, c[0], c[1], files, nil
 }

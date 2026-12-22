@@ -252,6 +252,11 @@ func TestTheSiteInItsOwnProcess(t *testing.T) {
 	if code, body := get(""); code != 200 || !strings.Contains(body, "<html") {
 		t.Fatal("the page:", code, body)
 	}
+	if resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/%s/", h.HTTPPort, h.Key())); err != nil || resp.StatusCode != 200 {
+		t.Fatal("the page on 127.0.0.1 (Cloudflare's origin):", resp, err) // on a Mac, the site's second port (twoPorts)
+	} else {
+		resp.Body.Close()
+	}
 	if code, _ := get("status"); code != 200 { // which asks MediaMTX
 		t.Fatal("status:", code)
 	}

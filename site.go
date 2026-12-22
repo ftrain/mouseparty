@@ -486,7 +486,7 @@ type siteSide struct {
 }
 
 // siteMain is `MouseParty --site`: the viewer site, until the app goes. Started only by the app
-// (launchSite), which hands it the site's port (3) and its three sockets (4, 5, 6).
+// (launchSite), which hands it the site's port (3) and its three sockets (4, 5, 6), and 127.0.0.1 at that port (7) where it holds it.
 func siteMain() int {
 	inSiteBox = true
 	if err := siteLocked(); err != nil {
@@ -581,7 +581,9 @@ func (c *SiteCalls) Start(setup SiteSetup, _ *None) error {
 		if err != nil {
 			return err
 		}
-		s.l = l
+		if s.l, err = withLoopback(l); err != nil {
+			return err
+		}
 	}
 	h := &Host{HTTPPort: s.l.Addr().(*net.TCPAddr).Port, urls: map[string]string{}, mac: s,
 		key: setup.Key, ports: setup.Ports, tmp: setup.Tmp, stun: setup.Stun, MaxViewers: setup.MaxViewers}
