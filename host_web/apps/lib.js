@@ -46,7 +46,7 @@ const css = `
 const style = document.createElement("style");
 style.textContent = css;
 document.head.appendChild(style);
-const leaves = (kids) => kids.flat(Infinity);
+const leaves = (kids) => kids.flat(1e400);
 const h = (tag, props, ...kids) => {
 	const el = document.createElement(tag);
 	for (const [k, v] of Object.entries(props || {})) {

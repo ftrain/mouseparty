@@ -310,7 +310,7 @@ jobs:
           node-version: 24
 
       - name: The Linux build's ffmpeg and Python
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: linux-tools
           path: build
@@ -318,7 +318,7 @@ jobs:
       - run: chmod +x build/ffmpeg/bin/ffmpeg
 
       - name: The AppImage the Linux build made (TestUpdateRealAppImage)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: MouseParty-linux-x86_64
           path: dist
@@ -361,7 +361,7 @@ jobs:
     runs-on: ubuntu-24.04
     container: registry.fedoraproject.org/fedora:45
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: MouseParty-linux-x86_64
           path: dist
@@ -482,12 +482,12 @@ jobs:
           go-version-file: go.mod
 
       - name: The Windows build's ffmpeg, MediaMTX, cloudflared, pandoc and Python
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: windows-tools
           path: build
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: MouseParty-windows-x86_64
           path: dist
@@ -551,7 +551,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: MouseParty-macos-arm64
           path: dist
@@ -597,12 +597,12 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: MouseParty-linux-x86_64
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: MouseParty-windows-x86_64
           path: dist

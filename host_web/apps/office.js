@@ -15,7 +15,7 @@ const library = (base) => loading = loading || (async () => {
 		`${base}/office/doc.js`
 )]);
 	const images = {
-		maxBytes: 10485760,
+		maxBytes: 0xa00000,
 		url: (ref) => `${base}/img/${encodeURIComponent(String(ref).replace(/^asset:/, ""))}`,
 		bytes: async (ref) => new Uint8Array(await (await fetch(images.url(ref))).arrayBuffer()),
 		put: async (file) => {
