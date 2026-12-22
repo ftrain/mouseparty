@@ -15,6 +15,7 @@ struct PartyView: View {
     @State private var chatShown = true
     @State private var typing = ""
     @FocusState private var sayFocused: Bool
+    @FocusState private var anchorFocused: Bool
 
     init(link: PartyLink, name: String, leave: @escaping () -> Void) {
         self.link = link
@@ -28,20 +29,27 @@ struct PartyView: View {
         ZStack(alignment: .trailing) {
             Color.black.ignoresSafeArea()
             PlayerLayer(player: stream.player).ignoresSafeArea()
-            if chat.state == .ended || chat.state == .full {
+            if overShown {
                 over
             } else {
                 if stream.state != .playing {
                     note(stream.state == .connecting ? "Joining the party at \(link.place)…" : "Waiting for the host…")
                 }
                 if chatShown { column.transition(.move(edge: .trailing).combined(with: .opacity)) }
+                if needsAnchor {
+                    // the remote's Play/Pause and Menu go to whatever has focus: with the chat hidden
+                    // (or no name to say things as) nothing else could hold it, and they'd go nowhere
+                    Color.clear.frame(width: 2, height: 2).focusable().focused($anchorFocused)
+                }
             }
         }
         .animation(.easeInOut(duration: 0.25), value: chatShown)
         .onAppear {
             stream.start()
             chat.start()
+            refocus()
         }
+        .onChange(of: chatShown) { refocus() }
         .onDisappear {
             stream.stop()
             chat.stop()
@@ -53,12 +61,24 @@ struct PartyView: View {
         }
     }
 
+    private var overShown: Bool { chat.state == .ended || chat.state == .full }
+
+    private var needsAnchor: Bool { !overShown && (!chatShown || name.isEmpty) }
+
+    /// Focus on the chat's field while it shows, else on the anchor, once the view it goes to is there
+    private func refocus() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(300))
+            if needsAnchor { anchorFocused = true } else { sayFocused = true }
+        }
+    }
+
     private func note(_ text: String) -> some View {
         Text(text)
             .font(.title3)
             .padding(.horizontal, 36)
             .padding(.vertical, 18)
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(.black.opacity(0.65), in: Capsule())
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -125,7 +145,16 @@ struct PartyView: View {
         .padding(30)
         .frame(width: 560)
         .frame(maxHeight: .infinity)
-        .background(.ultraThinMaterial.opacity(0.85))
+        .background(alignment: .trailing) {
+            // a shade darkening toward the edge, so the picture under the chat fades rather than
+            // stopping at a box
+            LinearGradient(stops: [.init(color: .black.opacity(0), location: 0),
+                                   .init(color: .black.opacity(0.7), location: 0.35),
+                                   .init(color: .black.opacity(0.85), location: 1)],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(width: 760)
+                .ignoresSafeArea()
+        }
     }
 }
 

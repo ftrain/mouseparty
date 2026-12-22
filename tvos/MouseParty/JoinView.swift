@@ -29,12 +29,12 @@ struct JoinView: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .focused($focus, equals: .link)
-                    .onSubmit { focus = name.isEmpty ? .name : .join }
+                    .onSubmit { move(to: name.isEmpty ? .name : .join) }
                 TextField("Your name, for the chat", text: $name)
                     .textContentType(.name)
                     .autocorrectionDisabled()
                     .focused($focus, equals: .name)
-                    .onSubmit { focus = .join }
+                    .onSubmit { move(to: .join) }
             }
             .frame(maxWidth: 1100)
             if wrong {
@@ -55,5 +55,14 @@ struct JoinView: View {
         }
         .padding(80)
         .onAppear { focus = link.isEmpty ? .link : .join }
+    }
+
+    /// Focus moved on from a field once its keyboard has gone: set at once, tvOS puts it back on the
+    /// field the keyboard came from as the keyboard closes
+    private func move(to field: Field) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            focus = field
+        }
     }
 }
