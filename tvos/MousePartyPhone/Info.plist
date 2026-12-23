@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- A party is a friend's own computer: on the same Wi-Fi its link is plain http to an address
+	     (http://192.168.1.20:8765/...), and through their router's port forward, plain http to theirs.
+	     Only Cloudflare's link is https. So plain http is allowed, to any address. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsArbitraryLoadsForMedia</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Mouse Party joins a party hosted on a computer on your network.</string>
+</dict>
+</plist>

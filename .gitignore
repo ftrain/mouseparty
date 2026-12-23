@@ -27,3 +27,9 @@ node_modules/
 
 # Python run from the repo (datasette.py)
 __pycache__/
+
+# the Apple TV app's builds (Xcode, SwiftPM)
+tvos/PartyKit/.build/
+tvos/build/
+xcuserdata/
+*.xcuserstate

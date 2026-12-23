@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -280,6 +281,15 @@ func (h *Host) hlsProxy() http.Handler {
 		ModifyResponse: func(resp *http.Response) error {
 			cookies := resp.Header.Values("Set-Cookie")
 			keep(resp, "Content-Type")
+			if resp.StatusCode == http.StatusOK && strings.HasSuffix(resp.Request.URL.Path, "/index.m3u8") {
+				b, err := io.ReadAll(io.LimitReader(resp.Body, 1<<16))
+				resp.Body.Close()
+				if err != nil {
+					return err
+				}
+				b = opusCodec(b)
+				resp.Body, resp.ContentLength = io.NopCloser(bytes.NewReader(b)), int64(len(b))
+			}
 			for _, c := range cookies {
 				var kept []string
 				for _, a := range strings.Split(c, ";") {
@@ -294,6 +304,35 @@ func (h *Host) hlsProxy() http.Handler {
 			return nil
 		},
 	}
+}
+
+// opusCodec: MediaMTX's multivariant playlist names Opus "opus" in its CODECS; RFC 6381 (and Apple's
+// player, which then won't open it: "The media cannot be used", in AVFoundation and so on an Apple TV
+// and in Safari's own HLS) says "Opus"
+func opusCodec(playlist []byte) []byte {
+	lines := bytes.Split(playlist, []byte("\n"))
+	for i, l := range lines {
+		if !bytes.HasPrefix(l, []byte("#EXT-X-STREAM-INF:")) {
+			continue
+		}
+		at := bytes.Index(l, []byte(`CODECS="`))
+		if at < 0 {
+			continue
+		}
+		start := at + len(`CODECS="`)
+		end := bytes.IndexByte(l[start:], '"')
+		if end < 0 {
+			continue
+		}
+		codecs := bytes.Split(l[start:start+end], []byte(","))
+		for j, c := range codecs {
+			if bytes.Equal(bytes.TrimSpace(c), []byte("opus")) {
+				codecs[j] = []byte("Opus")
+			}
+		}
+		lines[i] = slices.Concat(l[:start], bytes.Join(codecs, []byte(",")), l[start+end:])
+	}
+	return bytes.Join(lines, []byte("\n"))
 }
 
 func (h *Host) status(w http.ResponseWriter, r *http.Request) {
