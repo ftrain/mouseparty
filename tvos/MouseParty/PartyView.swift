@@ -1,7 +1,5 @@
-import AVFoundation
 import PartyKit
 import SwiftUI
-import UIKit
 
 /// The party: its picture filling the screen, its chat in a column at the right. Play/Pause hides or shows
 /// the chat (nobody pauses a party: it plays on at the host's); Menu leaves.
@@ -10,7 +8,7 @@ struct PartyView: View {
     let name: String
     let leave: () -> Void
 
-    @State private var stream: Stream
+    @State private var stream: PartyStream
     @State private var chat: Chat
     @State private var chatShown = true
     @State private var typing = ""
@@ -21,7 +19,7 @@ struct PartyView: View {
         self.link = link
         self.name = name
         self.leave = leave
-        _stream = State(initialValue: Stream(link: link))
+        _stream = State(initialValue: PartyStream(link: link))
         _chat = State(initialValue: Chat(link: link, name: name))
     }
 
@@ -155,27 +153,5 @@ struct PartyView: View {
                 .frame(width: 760)
                 .ignoresSafeArea()
         }
-    }
-}
-
-/// AVPlayerLayer in a view: the picture alone, with no transport controls (nothing to seek in a party)
-struct PlayerLayer: UIViewRepresentable {
-    let player: AVPlayer
-
-    final class View: UIView {
-        override static var layerClass: AnyClass { AVPlayerLayer.self }
-        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
-    }
-
-    func makeUIView(context: Context) -> View {
-        let v = View()
-        v.playerLayer.player = player
-        v.playerLayer.videoGravity = .resizeAspect
-        v.backgroundColor = .black
-        return v
-    }
-
-    func updateUIView(_ v: View, context: Context) {
-        v.playerLayer.player = player
     }
 }

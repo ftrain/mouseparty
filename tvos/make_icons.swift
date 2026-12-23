@@ -1,13 +1,15 @@
-// The Apple TV app's pictures, from the Mac app's icon (packaging/appicon.png): its App Icon as layered
-// image stacks (a back of the icon's own purple, the mouse in front, so it tilts as tvOS icons do), the
-// Top Shelf images, and the mouse for the first screen.
-//   swift tvos/make_icons.swift   (from the repository's top; writes tvos/MouseParty/Assets.xcassets)
+// The Apple TV and iPhone apps' pictures, from the Mac app's icon (packaging/appicon.png): the TV's App Icon
+// as layered image stacks (a back of the icon's own purple, the mouse in front, so it tilts as tvOS icons
+// do), its Top Shelf images, the iPhone's App Icon (one 1024 px square, the same purple under the mouse),
+// and the mouse for each first screen.
+//   swift tvos/make_icons.swift   (from the repository's top; writes tvos/MouseParty/Assets.xcassets and
+//   tvos/MousePartyPhone/Assets.xcassets)
 import AppKit
 import CoreGraphics
 import Foundation
 
 let top = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-let assets = top.appending(path: "tvos/MouseParty/Assets.xcassets")
+var assets = top.appending(path: "tvos/MouseParty/Assets.xcassets")
 guard let icon = NSImage(contentsOf: top.appending(path: "packaging/appicon.png"))?.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
     fatalError("run it from the repository's top: no packaging/appicon.png")
 }
@@ -95,4 +97,14 @@ json("\(brand)/Contents.json", ["info": info, "assets": [
 // the mouse on the first screen
 write("Mouse.imageset/mouse.png", png(440, 440, opaque: false) { mouse($0, 440, 440, height: 1) })
 json("Mouse.imageset/Contents.json", ["info": info, "images": [["idiom": "universal", "filename": "mouse.png", "scale": "2x"]]])
+print("wrote", assets.path)
+
+// the iPhone's: one opaque square, iOS rounding its corners
+assets = top.appending(path: "tvos/MousePartyPhone/Assets.xcassets")
+try? FileManager.default.removeItem(at: assets)
+json("Contents.json", ["info": info])
+write("AppIcon.appiconset/icon.png", png(1024, 1024, opaque: true) { back($0, 1024, 1024); mouse($0, 1024, 1024, height: 1.25) })
+json("AppIcon.appiconset/Contents.json", ["info": info, "images": [["idiom": "universal", "platform": "ios", "size": "1024x1024", "filename": "icon.png"]]])
+write("Mouse.imageset/mouse.png", png(360, 360, opaque: false) { mouse($0, 360, 360, height: 1) })
+json("Mouse.imageset/Contents.json", ["info": info, "images": [["idiom": "universal", "filename": "mouse.png", "scale": "3x"]]])
 print("wrote", assets.path)

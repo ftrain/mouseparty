@@ -1,28 +1,32 @@
 import AVFoundation
 import Observation
-import PartyKit
 
 /// The party's picture and sound: the host's HLS (MediaMTX's, through the host's proxy), played as live as
 /// it comes. The host hands the stream to a new publisher between movies, and MediaMTX starts its HLS
 /// afresh then, which AVPlayer may fail on or wait at forever: so a player that has failed, or waited more
 /// than a few seconds, is given the stream again.
 @MainActor @Observable
-final class Stream {
-    enum State: Equatable { case connecting, playing, waiting }
-    private(set) var state: State = .connecting
-    let player = AVPlayer()
+public final class PartyStream {
+    public enum State: Equatable, Sendable { case connecting, playing, waiting }
+    public private(set) var state: State = .connecting
+    public let player = AVPlayer()
 
     private let url: URL
     private var watching: Task<Void, Never>?
     private var since = Date()
 
-    init(link: PartyLink) {
+    public init(link: PartyLink) {
         url = link.stream
         player.automaticallyWaitsToMinimizeStalling = true
         player.preventsDisplaySleepDuringVideoPlayback = true
+        #if os(iOS)
+        // a party's sound plays with the ringer switch off, as any video's does
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
     }
 
-    func start() {
+    public func start() {
         guard watching == nil else { return }
         load()
         watching = Task { [weak self] in
@@ -33,7 +37,7 @@ final class Stream {
         }
     }
 
-    func stop() {
+    public func stop() {
         watching?.cancel()
         watching = nil
         player.pause()
@@ -71,3 +75,32 @@ final class Stream {
         }
     }
 }
+
+#if canImport(UIKit)
+import SwiftUI
+import UIKit
+
+/// AVPlayerLayer in a view: the picture alone, with no transport controls (nothing to seek in a party)
+public struct PlayerLayer: UIViewRepresentable {
+    let player: AVPlayer
+
+    public init(player: AVPlayer) { self.player = player }
+
+    public final class View: UIView {
+        override public static var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    }
+
+    public func makeUIView(context: Context) -> View {
+        let v = View()
+        v.playerLayer.player = player
+        v.playerLayer.videoGravity = .resizeAspect
+        v.backgroundColor = .black
+        return v
+    }
+
+    public func updateUIView(_ v: View, context: Context) {
+        v.playerLayer.player = player
+    }
+}
+#endif
