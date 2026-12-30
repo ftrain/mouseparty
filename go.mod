@@ -7,7 +7,7 @@ require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/huin/goupnp v1.3.1
 	github.com/jackpal/gateway v1.2.2
-	github.com/jackpal/go-nat-pmp v1.1.0
+	github.com/jackpal/go-nat-pmp v1.1.1
 	github.com/ncruces/go-sqlite3 v0.39.0
 	github.com/pdfcpu/pdfcpu v0.16.4
 	github.com/tetratelabs/wazero v1.12.0
